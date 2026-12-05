@@ -1,5 +1,7 @@
 # Cursor plugins
 
+本 fork 提供 [pstack 的 Orca 原生版](orca/README.md)，支持从当前 CLI 发起任务，由 Orca 在不同 CLI 间派工和回收结果。
+
 Official Cursor plugins for popular developer tools, frameworks, and SaaS products. Each plugin is a standalone directory at the repository root with its own `.cursor-plugin/plugin.json` manifest.
 
 ## Plugins
