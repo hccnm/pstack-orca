@@ -2,7 +2,7 @@
 
 The chat receiving the task owns pstack's playbook, todo list and acceptance decision. Apply the upstream principles, playbooks, task scoping, escalation, arena phases, independent verification and stopping conditions. Interpret tool names in those files with this binding. Load the generated sibling skills by absolute path inside `orca/.runtime/skills`, even if a host skill with the same name exists. Use paths on the worker's machine; make the same bundle and inputs available there before a remote dispatch.
 
-Public names belong to the `pstack-orca` plugin. Use `orca-poteto-mode`, `orca-setup-pstack` and `orca-poteto-help` when suggesting an entry point. Other bundled skills use the same `orca-` prefix when installed publicly. Relative paths inside the upstream workflows keep their original directory names. For Orca installation help use the README next to this file.
+Public names belong to the `pstack-orca` plugin. Use `orca-poteto-mode`, `orca-setup-pstack`, `orca-poteto-help` and `orca-automate-me` when suggesting an entry point. Other bundled skills use the same `orca-` prefix when installed publicly. Relative paths inside the upstream workflows keep their original directory names. For Orca installation help use the README next to this file.
 
 ## Sessions and modes
 

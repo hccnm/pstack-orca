@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Materialize pstack for Orca and resolve skill roles against the live host."""
 import argparse
+from datetime import datetime
 import hashlib
 import json
 import os
@@ -21,7 +22,7 @@ BUDGETS = {"large": 0, "medium": 1, "small": 2}
 PANELS = {"arena runners", "interrogate reviewers", "arena cross-judge pool"}
 ALIASES = ("inherit-parent", "auto")
 PLUGIN_NAME = "pstack-orca"
-ENTRYPOINTS = {"poteto-mode", "setup-pstack", "poteto-help"}
+ENTRYPOINTS = {"automate-me", "poteto-mode", "setup-pstack", "poteto-help"}
 
 
 def public_name(name):
@@ -224,6 +225,58 @@ def known_vendor(model):
     return None
 
 
+def timestamp(value):
+    parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if parsed.utcoffset() is None:
+        raise ValueError("History timestamps need a timezone offset")
+    return parsed
+
+
+def history(args):
+    workspace = query("worktree", "show", "--worktree", "current")["worktree"]
+    if args.cursor or args.since:
+        if not args.query:
+            raise ValueError("--cursor and --since apply to indexed history queries")
+    if args.query:
+        since = timestamp(args.since) if args.since else None
+        status = query("search", "--index-status")
+        result = {"enabled": status["enabled"], "phase": status.get("phase"), "hits": []}
+        if not status["enabled"]:
+            return result
+        command = ["search", "--query", args.query, "--scope", "conversation", "--path",
+                   workspace["path"], "--sort", "newest", "--limit", "50"]
+        if args.since:
+            command.extend(["--since", args.since])
+        if args.cursor:
+            command.extend(["--cursor", args.cursor])
+        page = query(*command)
+        for hit in page["hits"]:
+            evidence = hit.get("evidence") or {}
+            if hit.get("cwd") != workspace["path"] or evidence.get("role") not in ("user", "assistant"):
+                continue
+            # Orca's --since filters session updates, not the date of the matched turn.
+            if since and (not evidence.get("timestamp") or timestamp(evidence["timestamp"]) < since):
+                continue
+            result["hits"].append({"sessionId": hit["sessionId"], "agent": hit["agent"],
+                                   "evidence": evidence})
+        result.update(page=page["page"], truncated=page.get("truncated"))
+        return result
+
+    listing = query("agent", "list", "--worktree", "id:" + workspace["id"])
+    sessions = [row for row in listing["agents"] if row.get("worktreeId") == workspace["id"]
+                and row.get("orcaSessionId")]
+    if not args.session:
+        fields = ("orcaSessionId", "agent", "kind", "updatedAt")
+        return {"sessions": [{key: row.get(key) for key in fields} for row in sessions],
+                "truncated": listing.get("truncated")}
+    if not any(row["orcaSessionId"] == args.session for row in sessions):
+        raise ValueError("Session is not listed in the current Orca workspace")
+    transcript = query("agent", "read", "orca_session_id:" + args.session, "--limit", "100")
+    return {"session": args.session, "agent": transcript["agent"], "limited": transcript["limited"],
+            "entries": [entry for entry in transcript["entries"] if entry.get("kind") == "message"
+                        and entry.get("role") in ("user", "assistant")]}
+
+
 def build():
     shutil.copytree(SOURCE, TREE, dirs_exist_ok=True)
     for relative in ("plugin.json", ".cursor-plugin/plugin.json"):
@@ -251,6 +304,9 @@ def build():
             command = "python3 " + shlex.quote(str(HERE / "pstack.py")) + " mode"
             body = (f"On an explicit request to keep this mode active, run `{command} on`; "
                     f"on exit run `{command} off`. Both operate only on the current session.\n" + body)
+        if skill.parent.name == "automate-me":
+            body = (HERE / "AUTOMATE.md").read_text().replace(
+                "<history-command>", "python3 " + shlex.quote(str(HERE / "pstack.py")) + " history") + "\n" + body
         if skill.parent.name == "setup-pstack":
             body = ((HERE / "SETUP.md").read_text() +
                     "\n## Upstream setup reference\n\nApply the Orca catalog, storage and dispatch bindings above.\n" + body)
@@ -301,8 +357,14 @@ def main():
     sub.add_parser("build")
     installer = sub.add_parser("install")
     installer.add_argument("skills_directory")
-    installer.add_argument("--entrypoints", action="store_true", help="Link orca-setup-pstack, orca-poteto-mode and orca-poteto-help")
+    installer.add_argument("--entrypoints", action="store_true", help="Link the default public skills: " + ", ".join(map(public_name, sorted(ENTRYPOINTS))))
     sub.add_parser("show")
+    hist = sub.add_parser("history", help="Read conversation evidence from the current Orca workspace")
+    source = hist.add_mutually_exclusive_group()
+    source.add_argument("--session", help="Orca session ID from the scoped listing")
+    source.add_argument("--query", help="Search indexed conversation evidence")
+    hist.add_argument("--since", help="ISO 8601 cutoff for indexed evidence")
+    hist.add_argument("--cursor", help="Next page of the same indexed query")
     sub.add_parser("defaults")
     sub.add_parser("mode").add_argument("action", choices=("on", "off", "status"))
     sub.add_parser("bind").add_argument("instructions", type=Path)
@@ -330,6 +392,9 @@ def main():
         return build()
     if args.operation == "install":
         return install(args.skills_directory, args.entrypoints)
+    if args.operation == "history":
+        print(json.dumps(history(args), ensure_ascii=False))
+        return
     if args.operation == "mode":
         return mode(args.action)
     if args.operation == "bind":

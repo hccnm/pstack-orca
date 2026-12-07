@@ -71,6 +71,44 @@ class AdapterTest(unittest.TestCase):
             self.assertEqual(path.read_text(), once)
             self.assertTrue(once.startswith("Existing rules.\n"))
 
+    def test_history_limits_transcript_reads_to_current_worktree(self):
+        workspace = {"worktree": {"id": "repo::/a", "path": "/a"}}
+        listing = {"agents": [{"orcaSessionId": "foreign", "worktreeId": "repo::/b"},
+                              {"orcaSessionId": "local", "worktreeId": "repo::/a"}]}
+        args = argparse.Namespace(query=None, since=None, cursor=None, session="foreign")
+        with patch.object(pstack, "query", side_effect=[workspace, listing]) as host:
+            with self.assertRaisesRegex(ValueError, "not listed"):
+                pstack.history(args)
+            self.assertEqual(host.call_count, 2)
+        args.session = "local"
+        user = {"kind": "message", "role": "user", "text": "review separately"}
+        transcript = {"agent": "another-cli", "limited": True, "entries": [user, {"kind": "tool"}]}
+        with patch.object(pstack, "query", side_effect=[workspace, listing, transcript]) as host:
+            result = pstack.history(args)
+            self.assertEqual(result["entries"], [user])
+            self.assertTrue(result["limited"])
+            host.assert_called_with("agent", "read", "orca_session_id:local", "--limit", "100")
+
+    def test_history_search_filters_evidence_and_preserves_coverage(self):
+        workspace = {"worktree": {"id": "repo::/a", "path": "/a"}}
+        args = argparse.Namespace(query="review", cursor="page2", since="2026-12-01T00:00:00Z", session=None)
+        current = {"cwd": "/a", "sessionId": "session", "agent": "any-cli", "evidence": {
+            "role": "user", "timestamp": args.since, "snippet": "review"}}
+        page = {"hits": [current, dict(current, cwd="/ab"), dict(current, evidence={"role": "user"}),
+                         dict(current, evidence=dict(current["evidence"], timestamp="2026-11-29T10:00:00Z"))],
+                "page": {"hasMore": True, "cursor": "page3"}, "truncated": {"snippets": 1}}
+        with patch.object(pstack, "query", side_effect=[workspace, {"enabled": True, "phase": "degraded"}, page]) as host:
+            result = pstack.history(args)
+            self.assertEqual([hit["evidence"] for hit in result["hits"]], [current["evidence"]])
+            self.assertEqual(result["page"], page["page"])
+            self.assertEqual(result["phase"], "degraded")
+            host.assert_called_with("search", "--query", "review", "--scope", "conversation", "--path",
+                                    "/a", "--sort", "newest", "--limit", "50", "--since", args.since,
+                                    "--cursor", "page2")
+        with patch.object(pstack, "query", side_effect=[workspace, {"enabled": False}]) as host:
+            self.assertFalse(pstack.history(args)["enabled"])
+            self.assertEqual(host.call_count, 2)
+
     def test_generated_workflows_match_source(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(pstack, "TREE", Path(tmp) / "runtime"):
             with contextlib.redirect_stdout(io.StringIO()):
@@ -103,7 +141,7 @@ class AdapterTest(unittest.TestCase):
             pstack.install(root, True)
             self.assertEqual(upstream.resolve(), pstack.SOURCE / "skills/poteto-mode")
             self.assertEqual({p.name for p in root.iterdir()}, {
-                "poteto-mode", "orca-poteto-mode", "orca-setup-pstack", "orca-poteto-help", "orca-arena"})
+                "poteto-mode", "orca-poteto-mode", "orca-setup-pstack", "orca-poteto-help", "orca-automate-me", "orca-arena"})
             self.assertIn("name: orca-poteto-mode\n", (root / "orca-poteto-mode/SKILL.md").read_text())
             help_text = (root / "orca-poteto-help/SKILL.md").read_text()
             self.assertIn("[`/orca-setup-pstack`](../setup-pstack/SKILL.md)", help_text)

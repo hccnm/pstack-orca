@@ -20,6 +20,8 @@ shared="$HOME/.agents/skills"
 entry="$shared/orca-poteto-mode/SKILL.md"
 current="$XDG_DATA_HOME/pstack-orca/current"
 test -s "$entry"
+test -s "$shared/orca-automate-me/SKILL.md"
+grep -F "pstack.py history" "$shared/orca-automate-me/SKILL.md" >/dev/null
 test -s "$current/cursor-team-kit/skills/control-ui/SKILL.md"
 first=$(readlink "$current")
 run_install "$tarball"

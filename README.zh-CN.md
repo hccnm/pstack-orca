@@ -25,7 +25,7 @@
 
 - **跨 CLI 原生编排** — 通过 `orca orchestration worker-start` 派发任务并用 `worker_done` 回收结果，替代 Cursor 专有子代理机制，避免无管控的后台子进程。
 - **完整保留上游工作流** — `orca/pstack.py build` 直接基于同仓库的 [`pstack/`](pstack/) 生成运行时技能树，原样保留全部 60 个技能（36 个命令技能 + 24 条工程原则）、22 套 playbook、代理配置、脚本与参考文档。
-- **独立命名空间共存** — 生成插件名为 `pstack-orca`，所有公开技能统一使用 `orca-` 前缀（入口为 `orca-poteto-mode`、`orca-setup-pstack`、`orca-poteto-help`），与原版 `pstack` 及其他来源的技能和平共存、互不覆盖。
+- **独立命名空间共存** — 生成插件名为 `pstack-orca`，所有公开技能统一使用 `orca-` 前缀（入口为 `orca-poteto-mode`、`orca-setup-pstack`、`orca-poteto-help`、`orca-automate-me`），与原版 `pstack` 及其他来源的技能和平共存、互不覆盖。
 - **动态模型目录、预算换算与跨厂商裁判** — 从 Orca 实时读取已安装的 agent 与模型目录；支持 `large` / `medium` / `small` 三档推理预算按席位相对降档；支持继承当前主脑（`inherit-parent` / `auto`）以及 Arena 独立跨厂商裁判校验。
 - **会话级持续模式** — 支持在当前会话内持续开启或退出 `orca-poteto-mode`，按会话 ID 严格隔离；提供幂等的 `bind` 命令，可将状态检查注入 `AGENTS.md` / `CLAUDE.md` 等项目指令文件。
 
@@ -75,7 +75,7 @@ cd pstack-orca
 # 基于上游 pstack/ 生成 Orca 运行时目录（orca/.runtime/）
 python3 orca/pstack.py build
 
-# 将 3 个入口技能（orca-poteto-mode、orca-setup-pstack、orca-poteto-help）链接到 skills 目录
+# 将 4 个入口技能（orca-poteto-mode、orca-setup-pstack、orca-poteto-help、orca-automate-me）链接到 skills 目录
 python3 orca/pstack.py install --entrypoints ~/.agents/skills
 ```
 

@@ -37,12 +37,14 @@ python3 orca/pstack.py install --entrypoints ~/.agents/skills
 ```
 
 - `build` materializes `orca/.runtime/` directly from [`../pstack/`](../pstack/) and prints the generated directory path.
-- `install --entrypoints <skills-dir>` symlinks the three entry-point skills — **`orca-poteto-mode`**, **`orca-setup-pstack`**, and **`orca-poteto-help`** — into `<skills-dir>`.
+- `install --entrypoints <skills-dir>` symlinks the four entry-point skills — **`orca-poteto-mode`**, **`orca-setup-pstack`**, **`orca-poteto-help`**, and **`orca-automate-me`** — into `<skills-dir>`.
   - Claude Code: `~/.claude/skills`
   - Antigravity CLI: its configured skills directory
   - Shared / other hosts: `~/.agents/skills` or the host's own skills path
 - Omit `--entrypoints` to symlink all 60 `orca-*` skills.
 - Every public skill uses the `orca-` prefix under the `pstack-orca` plugin namespace. Re-running `install` migrates legacy symlinks that point into this checkout while leaving upstream `pstack` and third-party installations untouched.
+
+Run `/orca-automate-me` in the Orca workspace whose working habits you want to capture. It reads available conversations and indexed snippets from that workspace, then asks which recurring preferences to keep.
 
 ### Launching in Your CLI
 

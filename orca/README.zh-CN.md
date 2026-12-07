@@ -37,12 +37,14 @@ python3 orca/pstack.py install --entrypoints ~/.agents/skills
 ```
 
 - `build` 从同一 checkout 的 [`../pstack/`](../pstack/) 生成本机运行时技能树 `orca/.runtime/`，并打印生成路径。
-- `install --entrypoints <skills-dir>` 将 3 个入口技能 — **`orca-poteto-mode`**、**`orca-setup-pstack`**、**`orca-poteto-help`** — 软链接到指定的 skills 目录：
+- `install --entrypoints <skills-dir>` 将 4 个入口技能 — **`orca-poteto-mode`**、**`orca-setup-pstack`**、**`orca-poteto-help`**、**`orca-automate-me`** — 软链接到指定的 skills 目录：
   - Claude Code：`~/.claude/skills`
   - Antigravity CLI：宿主对应的 skills 目录
   - 通用 / 其他宿主：`~/.agents/skills` 或宿主自己的路径
 - 去掉 `--entrypoints` 可链接全部 60 个 `orca-*` 技能。
 - 所有公开技能均归属 `pstack-orca` 插件并使用 `orca-` 前缀。重复执行 `install` 会自动迁移指向本 checkout 的旧链接，同时完整保留原版 `pstack` 和其他来源的安装。
+
+在想提炼工作习惯的 Orca 工作区运行 `/orca-automate-me`。它读取该工作区可访问的会话和已索引的对话片段，再请你确认要保留哪些习惯。
 
 ### 在 CLI 中启动
 

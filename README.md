@@ -25,7 +25,7 @@ Start a task from **any CLI session** that can invoke the Orca CLI (such as **Cl
 
 - **Cross-CLI Native Orchestration** — Dispatches workers via `orca orchestration worker-start` and collects evidence through `worker_done`, replacing Cursor-specific subagent hooks without unmanaged subshells.
 - **100% Upstream Workflow Fidelity** — `orca/pstack.py build` materializes the runtime tree directly from [`pstack/`](pstack/), preserving all 60 skills (36 commands + 24 principles), 22 playbooks, agent profiles, scripts, and references verbatim.
-- **Collision-Free Coexistence** — Publishes under the `pstack-orca` plugin namespace with an `orca-` prefix on all public skills (`orca-poteto-mode`, `orca-setup-pstack`, `orca-poteto-help`), keeping upstream `pstack` and third-party skills untouched.
+- **Collision-Free Coexistence** — Publishes under the `pstack-orca` plugin namespace with an `orca-` prefix on all public skills (`orca-poteto-mode`, `orca-setup-pstack`, `orca-poteto-help`, `orca-automate-me`), keeping upstream `pstack` and third-party skills untouched.
 - **Live Catalog, Budgets & Cross-Vendor Judging** — Discovers installed agents and models dynamically via Orca, scales reasoning effort by budget (`large` / `medium` / `small`), supports parent inheritance (`inherit-parent` / `auto`), and enforces independent cross-vendor checks for Arena judges.
 - **Per-Session Persistent Mode** — Opt into multi-turn `orca-poteto-mode` strictly scoped to the current session ID, with idempotent instruction binding (`AGENTS.md`, `CLAUDE.md`, etc.) for hosts that reload project instructions.
 
@@ -75,7 +75,7 @@ cd pstack-orca
 # Materialize the Orca runtime tree under orca/.runtime/
 python3 orca/pstack.py build
 
-# Link the three entry-point skills (orca-poteto-mode, orca-setup-pstack, orca-poteto-help)
+# Link the four entry-point skills (orca-poteto-mode, orca-setup-pstack, orca-poteto-help, orca-automate-me)
 python3 orca/pstack.py install --entrypoints ~/.agents/skills
 ```
 
