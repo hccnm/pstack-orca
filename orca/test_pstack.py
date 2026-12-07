@@ -1,6 +1,7 @@
 import argparse
 import contextlib
 import io
+import json
 import os
 import tempfile
 import unittest
@@ -81,11 +82,33 @@ class AdapterTest(unittest.TestCase):
                 if src.name == "SKILL.md" and src.parent.parent == pstack.SOURCE / "skills":
                     original = src.read_text().split("\n---\n", 1)
                     generated = out.read_text()
-                    self.assertTrue(generated.startswith(original[0] + "\n---\n"))
+                    self.assertIn("\nname: orca-" + src.parent.name + "\n", generated.split("\n---\n", 1)[0] + "\n")
                     self.assertIn("## Orca host", generated)
-                    self.assertTrue(generated.endswith(original[1]))
+                    self.assertTrue(generated.replace("/orca-", "/").endswith(original[1].replace("/pstack:", "/")), src)
+                elif src.relative_to(pstack.SOURCE).as_posix() in ("plugin.json", ".cursor-plugin/plugin.json"):
+                    self.assertEqual(json.loads(out.read_text())["name"], "pstack-orca")
+                    self.assertEqual(json.loads(src.read_text())["name"], "pstack")
                 else:
                     self.assertEqual(src.read_bytes(), out.read_bytes(), str(src))
+
+    def test_install_migrates_only_links_owned_by_this_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(pstack, "TREE", Path(tmp) / "runtime"), contextlib.redirect_stdout(io.StringIO()):
+            root = Path(tmp) / "installed"
+            root.mkdir()
+            upstream = root / "poteto-mode"
+            upstream.symlink_to(pstack.SOURCE / "skills/poteto-mode", target_is_directory=True)
+            (root / "setup-pstack").symlink_to(pstack.TREE / "skills/setup-pstack", target_is_directory=True)
+            (root / "arena").symlink_to(pstack.TREE / "skills/arena", target_is_directory=True)
+            pstack.install(root, True)
+            pstack.install(root, True)
+            self.assertEqual(upstream.resolve(), pstack.SOURCE / "skills/poteto-mode")
+            self.assertEqual({p.name for p in root.iterdir()}, {
+                "poteto-mode", "orca-poteto-mode", "orca-setup-pstack", "orca-poteto-help", "orca-arena"})
+            self.assertIn("name: orca-poteto-mode\n", (root / "orca-poteto-mode/SKILL.md").read_text())
+            help_text = (root / "orca-poteto-help/SKILL.md").read_text()
+            self.assertIn("[`/orca-setup-pstack`](../setup-pstack/SKILL.md)", help_text)
+            pstack.install(root, False)
+            self.assertEqual(len(list(root.glob("orca-*"))), len(list(pstack.SOURCE.glob("skills/*/SKILL.md"))))
 
 
 if __name__ == "__main__":

@@ -20,6 +20,12 @@ LEVELS = ["low", "medium", "high", "xhigh"]
 BUDGETS = {"large": 0, "medium": 1, "small": 2}
 PANELS = {"arena runners", "interrogate reviewers", "arena cross-judge pool"}
 ALIASES = ("inherit-parent", "auto")
+PLUGIN_NAME = "pstack-orca"
+ENTRYPOINTS = {"poteto-mode", "setup-pstack", "poteto-help"}
+
+
+def public_name(name):
+    return f"orca-{name}"
 
 
 def atomic_text(path, content):
@@ -150,7 +156,7 @@ def default_seat(slug, catalog):
         for candidate in (slug, model):
             if candidate in models:
                 return {"agent": agent, "model": candidate}
-    raise ValueError(f"No catalog match for upstream default {slug}. Use /setup-pstack to choose the role.")
+    raise ValueError(f"No catalog match for upstream default {slug}. Use /orca-setup-pstack to choose the role.")
 
 
 def role_seat(args, config, defaults, catalog):
@@ -208,10 +214,23 @@ def known_vendor(model):
 
 def build():
     shutil.copytree(SOURCE, TREE, dirs_exist_ok=True)
+    for relative in ("plugin.json", ".cursor-plugin/plugin.json"):
+        manifest = json.loads((SOURCE / relative).read_text())
+        manifest["name"] = PLUGIN_NAME
+        if "displayName" in manifest:
+            manifest["displayName"] = PLUGIN_NAME
+        manifest["repository"] = "https://github.com/hccnm/pstack-orca"
+        manifest["homepage"] = manifest["repository"] + "/tree/main/orca"
+        atomic_text(TREE / relative, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    skills = sorted((SOURCE / "skills").glob("*/SKILL.md"))
+    names = "|".join(re.escape(skill.parent.name) for skill in skills)
+    # Slash invocations may be namespaced; leave filesystem paths and URLs intact.
+    commands = re.compile(r"(?<![\w./:-])/(?:pstack:)?(" + names + r")(?![\w/-])")
     header = ("\n## Orca host\n\nBefore applying this skill, read "
               f"`{HERE / 'HOST.md'}`. The active pstack tree is `{TREE}`. "
-              "Use its Orca binding for all delegation and model settings.\n")
-    for skill in (SOURCE / "skills").glob("*/SKILL.md"):
+              "Public skills in pstack-orca have the orca- prefix. Use the Orca README for installation "
+              "and its host binding for all delegation and model settings.\n")
+    for skill in skills:
         parts = skill.read_text().split("\n---\n", 1)
         if len(parts) != 2:
             raise ValueError(f"Missing frontmatter: {skill}")
@@ -223,8 +242,17 @@ def build():
         if skill.parent.name == "setup-pstack":
             body = ((HERE / "SETUP.md").read_text() +
                     "\n## Upstream setup reference\n\nApply the Orca catalog, storage and dispatch bindings above.\n" + body)
+        if skill.parent.name == "poteto-help":
+            body = (f"For pstack-orca installation and setup, use `{HERE / 'README.md'}` and "
+                    "`/orca-setup-pstack`. The Cursor and Claude marketplace commands below "
+                    "install the separate upstream plugin and apply only to questions about that plugin.\n" + body)
+        front = re.sub(r"^name: " + re.escape(skill.parent.name) + "$",
+                       "name: " + public_name(skill.parent.name), parts[0], count=1, flags=re.M)
+        if front == parts[0]:
+            raise ValueError(f"Unexpected skill name in {skill}")
         dst = TREE / skill.relative_to(SOURCE)
-        atomic_text(dst, parts[0] + "\n---\n" + header + "\n" + body)
+        content = front + "\n---\n" + header + "\n" + body
+        atomic_text(dst, commands.sub(lambda match: "/" + public_name(match[1]), content))
     # Remove obsolete generated files after an upstream rename or deletion.
     for path in sorted(TREE.rglob("*"), key=lambda p: len(p.parts), reverse=True):
         if not (SOURCE / path.relative_to(TREE)).exists():
@@ -241,15 +269,18 @@ def install(root, entrypoints):
     for skill in sorted((TREE / "skills").iterdir()):
         if not (skill / "SKILL.md").is_file():
             continue
-        if entrypoints and skill.name not in ("poteto-mode", "setup-pstack", "poteto-help"):
+        legacy = root / skill.name
+        owned_legacy = legacy.is_symlink() and legacy.resolve() == skill.resolve()
+        if entrypoints and skill.name not in ENTRYPOINTS and not owned_legacy:
             continue
-        dest = root / skill.name
-        if dest.is_symlink() and dest.resolve() == skill:
-            continue
-        if dest.exists() or dest.is_symlink():
-            print(f"Existing entry kept: {dest}", file=sys.stderr)
-            continue
-        dest.symlink_to(skill, target_is_directory=True)
+        dest = root / public_name(skill.name)
+        if not (dest.is_symlink() and dest.resolve() == skill.resolve()):
+            if dest.exists() or dest.is_symlink():
+                print(f"Existing entry kept: {dest}", file=sys.stderr)
+                continue
+            dest.symlink_to(skill, target_is_directory=True)
+        if owned_legacy:
+            legacy.unlink()
 
 
 def main():
@@ -258,7 +289,7 @@ def main():
     sub.add_parser("build")
     installer = sub.add_parser("install")
     installer.add_argument("skills_directory")
-    installer.add_argument("--entrypoints", action="store_true", help="Link only setup-pstack, poteto-mode and poteto-help")
+    installer.add_argument("--entrypoints", action="store_true", help="Link orca-setup-pstack, orca-poteto-mode and orca-poteto-help")
     sub.add_parser("show")
     sub.add_parser("defaults")
     sub.add_parser("mode").add_argument("action", choices=("on", "off", "status"))

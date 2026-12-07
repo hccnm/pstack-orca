@@ -1,6 +1,6 @@
-# 在 Orca 里使用 pstack
+# pstack-orca
 
-在任意能调用 Orca CLI 的会话中启动 `poteto-mode`。当前会话负责选 playbook、决定是否派工和验收结果。角色绑定可以指向当前工作区里 Orca 支持的其他 CLI。此适配器需要 Python 3.8+（`copytree(dirs_exist_ok=True)`）和支持 `agent installed`、`agent models`、`orchestration worker-start` 的 Orca。
+在任意能调用 Orca CLI 的会话中启动 `orca-poteto-mode`。当前会话负责选 playbook、决定是否派工和验收结果。角色绑定可以指向当前工作区里 Orca 支持的其他 CLI。此适配器需要 Python 3.8+（`copytree(dirs_exist_ok=True)`）和支持 `agent installed`、`agent models`、`orchestration worker-start` 的 Orca。
 
 ## 安装
 
@@ -11,13 +11,13 @@ python3 orca/pstack.py build
 python3 orca/pstack.py install --entrypoints ~/.agents/skills
 ```
 
-第二条把 `poteto-mode`、`setup-pstack`、`poteto-help` 链接到指定的 skills 目录。Claude Code 可用 `~/.claude/skills`，Antigravity CLI 可用其 skills 目录，其他宿主传入自己的路径。去掉 `--entrypoints` 可链接全部技能。遇到同名条目会保留并提示。升级后在原 checkout 重跑 `build`，现有链接继续有效。要卸载，移除本次创建、且仍指向此 checkout 的技能链接。
+第二条把 `orca-poteto-mode`、`orca-setup-pstack`、`orca-poteto-help` 链接到指定的 skills 目录。Claude Code 可用 `~/.claude/skills`，Antigravity CLI 可用其 skills 目录，其他宿主传入自己的路径。去掉 `--entrypoints` 可链接全部技能。所有公开技能使用 `orca-` 前缀。重新安装会迁移指向本 checkout 的旧链接，保留原版技能和其他来源的安装。升级后在原 checkout 重跑 `build`，现有链接继续有效。要卸载，移除本次创建、且仍指向此 checkout 的技能链接。
 
-重新打开 Orca 中的 CLI 会话。用该 CLI 的技能选择器启动 `setup-pstack` 或 `poteto-mode`（斜杠或其他前缀由宿主决定）。没有选择器也可以直接让主脑读取 `build` 打印的目录中的 `skills/poteto-mode/SKILL.md`。
+重新打开 Orca 中的 CLI 会话。用该 CLI 的技能选择器启动 `orca-setup-pstack` 或 `orca-poteto-mode`（斜杠或其他前缀由宿主决定）。没有选择器也可以直接让主脑读取 `build` 打印的目录中的 `skills/poteto-mode/SKILL.md`。
 
 ## 选择角色和预算
 
-在 Orca 管理的工作区运行 `setup-pstack`。它读取实际安装的 agent 与模型，展示上游默认值，询问预算和需要替换的角色。预算 large、medium、small 基于每个席位自己的推理强度分别保持、降低一档、降低两档。角色可继承当前主脑，或选 agent、模型以及可选的基础强度。只选择 agent 时使用其自身配置，无法显式控制预算。已安装的 CLI 不一定有可枚举的模型。可以单独调用：
+在 Orca 管理的工作区运行 `orca-setup-pstack`。它读取实际安装的 agent 与模型，展示上游默认值，询问预算和需要替换的角色。预算 large、medium、small 基于每个席位自己的推理强度分别保持、降低一档、降低两档。角色可继承当前主脑，或选 agent、模型以及可选的基础强度。只选择 agent 时使用其自身配置，无法显式控制预算。已安装的 CLI 不一定有可枚举的模型。可以单独调用：
 
 ```sh
 python3 orca/pstack.py catalog
@@ -27,11 +27,11 @@ python3 orca/pstack.py show
 python3 orca/pstack.py resolve 'bug-fix'
 ```
 
-个人配置默认在 `~/.config/pstack-orca/models.json`，也支持 `XDG_CONFIG_HOME`。测试可用 `PSTACK_ORCA_CONFIG` 指定独立文件。默认预算是 large，未设置的角色继续匹配上游默认模型。缺少相应模型时通过 `setup-pstack` 选定替代者。更换主脑无需修改个人配置。
+个人配置默认在 `~/.config/pstack-orca/models.json`，也支持 `XDG_CONFIG_HOME`。测试可用 `PSTACK_ORCA_CONFIG` 指定独立文件。默认预算是 large，未设置的角色继续匹配上游默认模型。缺少相应模型时通过 `orca-setup-pstack` 选定替代者。更换主脑无需修改个人配置。
 
 ## 单次与持续模式
 
-直接调用技能只作用于当前任务。要持续启用，告诉当前主脑「本会话持续使用 poteto-mode」，要退出就说「退出 poteto-mode」。适配器的 `mode on|off|status` 读写当前会话自己的标记。新会话默认关闭。
+直接调用技能只作用于当前任务。要持续启用，告诉当前主脑「本会话持续使用 orca-poteto-mode」，要退出就说「退出 orca-poteto-mode」。适配器的 `mode on|off|status` 读写当前会话自己的标记。新会话默认关闭。
 
 要让支持固定指令文件的宿主在普通后续消息或压缩上下文后重新加载模式，可在需要的项目用 `bind` 将状态检查追加到宿主实际加载的文件，例如：
 
