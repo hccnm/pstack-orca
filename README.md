@@ -54,15 +54,17 @@ flowchart LR
 
 ### 1. Install or upgrade
 
-Once the first npm release is published, use Node.js and npm with the prerequisites above. Pick the command for your host:
+Install [pstack-orca from npm](https://www.npmjs.com/package/pstack-orca) using Node.js and npm. Choose the command for your host and run it again to upgrade.
 
 ```sh
+# Codex (~/.agents/skills)
 npx --yes pstack-orca@latest install
+
 # Claude Code
 npx --yes pstack-orca@latest install --skills-dir ~/.claude/skills
 ```
 
-Repeat to upgrade, or replace `latest` with a published version to roll back. Connected hosts share the selected release. The runtime lives in `$XDG_DATA_HOME/pstack-orca` (default `~/.local/share/pstack-orca`) and survives npm cache cleanup. The installer migrates valid entry links from checkout installations in the selected skills directory and preserves personal settings. Keep the old checkout until migration is complete. If you used `bind`, rebind your project instructions using the installed `current/orca/pstack.py bind`.
+To pin a release, replace `@latest` with a specific version such as `@0.1.0`. Connected hosts share the selected release. The runtime lives in `$XDG_DATA_HOME/pstack-orca` (default `~/.local/share/pstack-orca`) and survives npm cache cleanup. The installer migrates valid entry links from checkout installations in the selected skills directory and preserves personal settings. Keep the old checkout until migration is complete. If you used `bind`, rebind your project instructions using the installed `current/orca/pstack.py bind`.
 
 #### Install from source
 

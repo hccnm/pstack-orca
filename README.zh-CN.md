@@ -54,15 +54,17 @@ flowchart LR
 
 ### 1. 安装或升级
 
-npm 首版发布后，在装有 Node.js、npm 和上述运行环境的机器上执行：
+从 [npm 安装 pstack-orca](https://www.npmjs.com/package/pstack-orca) 需要 Node.js 和 npm。按宿主选择一条命令，首次安装和后续升级都使用同一条命令。
 
 ```sh
+# Codex (~/.agents/skills)
 npx --yes pstack-orca@latest install
+
 # Claude Code 用户使用其技能目录
 npx --yes pstack-orca@latest install --skills-dir ~/.claude/skills
 ```
 
-按宿主选择其中一条命令。以后升级时重复执行；回退时将 `latest` 换成已发布的具体版本。所有已接入的宿主共享当前版本。运行时保存在 `$XDG_DATA_HOME/pstack-orca`（默认 `~/.local/share/pstack-orca`），清理 npm 缓存后仍可使用。安装器会接管所选目录中指向现有 pstack-orca checkout 的有效入口链接，并沿用个人模型配置。首次迁移前请保留旧 checkout。若项目指令文件曾运行过 `bind`，请使用新安装的 `current/orca/pstack.py bind` 重新绑定。
+需要固定版本时，将 `@latest` 换成具体版本，例如 `@0.1.0`。所有已接入的宿主共享当前版本。运行时保存在 `$XDG_DATA_HOME/pstack-orca`（默认 `~/.local/share/pstack-orca`），清理 npm 缓存后仍可使用。安装器会接管所选目录中指向现有 pstack-orca checkout 的有效入口链接，并沿用个人模型配置。首次迁移前请保留旧 checkout。若项目指令文件曾运行过 `bind`，请使用新安装的 `current/orca/pstack.py bind` 重新绑定。
 
 #### 从源码安装
 

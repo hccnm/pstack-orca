@@ -17,7 +17,17 @@ Launch `orca-poteto-mode` from any CLI session that can invoke the Orca CLI. The
 
 ## Installation, Upgrade & Uninstall
 
-### Build & Install
+### Install or upgrade via npm
+
+Run this command with Node.js and npm installed:
+
+```sh
+npx --yes pstack-orca@latest install
+```
+
+The default skills directory is `~/.agents/skills`. For Claude Code, append `--skills-dir ~/.claude/skills`. Run the same command to upgrade.
+
+### Build and install from source
 
 Run from the repository root:
 
@@ -44,7 +54,7 @@ If your CLI has no skill picker, instruct the coordinator directly to read:
 <printed-build-dir>/skills/poteto-mode/SKILL.md
 ```
 
-### Upgrading
+### Upgrade a source installation
 
 Pull the latest changes in your existing checkout and re-run `build`:
 

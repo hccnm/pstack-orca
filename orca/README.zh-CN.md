@@ -17,7 +17,17 @@
 
 ## 安装、升级与卸载
 
-### 构建与安装
+### 通过 npm 安装或升级
+
+在装有 Node.js 和 npm 的机器上运行：
+
+```sh
+npx --yes pstack-orca@latest install
+```
+
+默认技能目录为 `~/.agents/skills`。Claude Code 用户在命令末尾加 `--skills-dir ~/.claude/skills`。升级时重复执行同一条命令。
+
+### 从源码构建与安装
 
 在仓库根目录运行：
 
@@ -44,7 +54,7 @@ python3 orca/pstack.py install --entrypoints ~/.agents/skills
 <build-打印路径>/skills/poteto-mode/SKILL.md
 ```
 
-### 升级
+### 从源码升级
 
 在原 checkout 拉取最新代码后重新运行 `build`：
 
@@ -193,7 +203,7 @@ python3 -m unittest discover -s orca -v
 
 ## 发布 npm 版本
 
-维护者在适配改动合入后更新根目录 `package.json` 的版本。首次发布前，在 npm 为 `pstack-orca` 配置 GitHub Actions trusted publisher，绑定 `hccnm/pstack-orca` 和 `publish-npm.yml`。推送与包版本对应的标签（例如 `npm-v0.1.0`）会触发工作流。CI 运行适配器测试，在临时用户目录验证实际 tarball 的安装、迁移、升级和回退，然后通过 OIDC 发布同一份 tarball。
+维护者在适配改动合入后更新根目录 `package.json` 的版本。首次使用此工作流发布前，在 npm 为 `pstack-orca` 配置 GitHub Actions trusted publisher，绑定 `hccnm/pstack-orca` 和 `publish-npm.yml`。推送与包版本对应的标签（例如 `npm-v0.1.0`）会触发工作流。CI 运行适配器测试，在临时用户目录验证实际 tarball 的安装、迁移、升级和回退，然后通过 OIDC 发布同一份 tarball。
 
 本地验证可以运行：
 
