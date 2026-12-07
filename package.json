@@ -1,0 +1,13 @@
+{
+  "name": "pstack-orca",
+  "version": "0.1.0",
+  "description": "Install poteto's pstack engineering workflows for Orca-managed CLI agents",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hccnm/pstack-orca.git"
+  },
+  "bin": { "pstack-orca": "bin/pstack-orca.js" },
+  "files": ["bin", "orca/*.md", "orca/pstack.py", "orca/npm_install.py", "pstack", "cursor-team-kit", "README.zh-CN.md"],
+  "publishConfig": { "access": "public" }
+}

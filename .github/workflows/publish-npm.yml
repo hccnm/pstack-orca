@@ -1,0 +1,25 @@
+name: Publish pstack-orca to npm
+on:
+  push:
+    tags: ['npm-v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - name: Verify release version
+        run: test "$GITHUB_REF_NAME" = "npm-v$(node -p "require('./package.json').version")"
+      - run: python3 -m unittest discover -s orca
+      - name: Verify and publish the same tarball
+        run: |
+          tarball=$(npm pack --silent)
+          bash scripts/test-npm-install.sh "$PWD/$tarball"
+          npm publish "$tarball" --access public

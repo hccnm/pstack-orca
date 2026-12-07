@@ -52,7 +52,19 @@ flowchart LR
 - **Python 3.8+**
 - **Orca CLI** supporting `agent installed`, `agent models`, and `orchestration worker-start` (Linux defaults to `orca-ide`; override via `ORCA_CLI_COMMAND`)
 
-### 1. Clone, Build & Install
+### 1. Install or upgrade
+
+Once the first npm release is published, use Node.js and npm with the prerequisites above. Pick the command for your host:
+
+```sh
+npx --yes pstack-orca@latest install
+# Claude Code
+npx --yes pstack-orca@latest install --skills-dir ~/.claude/skills
+```
+
+Repeat to upgrade, or replace `latest` with a published version to roll back. Connected hosts share the selected release. The runtime lives in `$XDG_DATA_HOME/pstack-orca` (default `~/.local/share/pstack-orca`) and survives npm cache cleanup. The installer migrates valid entry links from checkout installations in the selected skills directory and preserves personal settings. Keep the old checkout until migration is complete. If you used `bind`, rebind your project instructions using the installed `current/orca/pstack.py bind`.
+
+#### Install from source
 
 ```sh
 git clone https://github.com/hccnm/pstack-orca.git

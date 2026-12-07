@@ -94,13 +94,25 @@ def mode(action):
 def bind(path):
     tag = "<!-- pstack-orca session guard -->"
     previous = path.read_text() if path.exists() else ""
-    if tag in previous:
-        return
-    command = "python3 " + shlex.quote(str(HERE / "pstack.py")) + " mode status"
+    adapter = HERE
+    data = Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
+    current = data.resolve() / "pstack-orca/current/orca"
+    if current.resolve() == HERE:
+        adapter = current
+    command = "python3 " + shlex.quote(str(adapter / "pstack.py")) + " mode status"
     guard = (f"{tag}\nAt the start of an Orca turn, run `{command}`. If it prints exactly "
-             f"`on`, apply `{TREE / 'skills/poteto-mode/SKILL.md'}` to this turn. "
+             f"`on`, apply `{adapter / '.runtime/skills/poteto-mode/SKILL.md'}` to this turn. "
              "An explicit request to enter or exit the mode takes priority; run the same command "
              "with on or off. This changes only personal session state, even on a read-only investigation.\n")
+    if tag in previous:
+        start = previous.index(tag)
+        generated = previous[start:].splitlines(keepends=True)[:2]
+        if (len(generated) == 2 and generated[1].startswith("At the start of an Orca turn, run ")
+                and generated[1].rstrip().endswith("even on a read-only investigation.")):
+            old_guard = "".join(generated)
+            if old_guard != guard:
+                path.write_text(previous[:start] + guard + previous[start + len(old_guard):])
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as handle:
         handle.write(("\n\n" if previous else "") + guard)

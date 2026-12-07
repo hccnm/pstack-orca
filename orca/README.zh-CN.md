@@ -190,3 +190,15 @@ python3 -m unittest discover -s orca -v
 覆盖生成内容一致性、预算换算、父级继承、跨厂商裁判校验、会话隔离、幂等 `bind` 与旧链接迁移保护。
 
 - **真实验收记录**：见 [ACCEPTANCE.md](ACCEPTANCE.md)，包含已实测的 CLI、模型路由与可复核结果。
+
+## 发布 npm 版本
+
+维护者在适配改动合入后更新根目录 `package.json` 的版本。首次发布前，在 npm 为 `pstack-orca` 配置 GitHub Actions trusted publisher，绑定 `hccnm/pstack-orca` 和 `publish-npm.yml`。推送与包版本对应的标签（例如 `npm-v0.1.0`）会触发工作流。CI 运行适配器测试，在临时用户目录验证实际 tarball 的安装、迁移、升级和回退，然后通过 OIDC 发布同一份 tarball。
+
+本地验证可以运行：
+
+```sh
+out=$(mktemp -d)
+pkg=$(npm pack --silent --pack-destination "$out")
+bash scripts/test-npm-install.sh "$out/$pkg"
+```
