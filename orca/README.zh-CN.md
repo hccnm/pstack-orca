@@ -204,9 +204,13 @@ python3 -m unittest discover -s orca -v
 
 - **真实验收记录**：见 [ACCEPTANCE.md](ACCEPTANCE.md)，包含已实测的 CLI、模型路由与可复核结果。
 
-## 发布 npm 版本
+## 发布 npm 版本和 GitHub Release
 
 维护者在适配改动合入后更新根目录 `package.json` 的版本。首次使用此工作流发布前，在 npm 为 `pstack-orca` 配置 GitHub Actions trusted publisher，绑定 `hccnm/pstack-orca` 和 `publish-npm.yml`。推送与包版本对应的标签（例如 `npm-v0.1.0`）会触发工作流。CI 运行适配器测试，在临时用户目录验证实际 tarball 的安装、迁移、升级和回退，然后通过 OIDC 发布同一份 tarball。
+
+打标签前，在 `.github/releases/<版本号>.md` 写明用户能感受到的变化、启用方式和升级影响。首行使用 `# 标题`，正文从第二行开始，可参考 [0.2.0](../.github/releases/0.2.0.md)。工作流自动附上指定版本的安装命令、npm 链接和版本对比。缺少说明文件时使用上个 npm 标签以来的主线提交摘要。
+
+npm 发布成功且公共目录可见后，工作流会沿用同一标签创建 [GitHub Release](https://github.com/hccnm/pstack-orca/releases)。如果只需补发说明，在 Actions 的 **GitHub Release** 工作流中选择 `main` 并输入已有标签，例如 `npm-v0.2.0`。该操作跳过已有 Release，不会重新发布 npm 包。
 
 本地验证可以运行：
 

@@ -4,7 +4,7 @@
 
 **Run Cursor's [pstack](pstack/) rigorous engineering workflows natively across any CLI agent managed by Orca.**
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [简体中文](README.zh-CN.md) · [Release notes](https://github.com/hccnm/pstack-orca/releases)
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Upstream pstack](https://img.shields.io/badge/upstream%20pstack-v0.15.51-black)](pstack/plugin.json)

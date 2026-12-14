@@ -23,3 +23,11 @@ jobs:
           tarball=$(npm pack --silent)
           bash scripts/test-npm-install.sh "$PWD/$tarball"
           npm publish "$tarball" --access public
+
+  release:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/github-release.yml
+    with:
+      tag: ${{ github.ref_name }}
