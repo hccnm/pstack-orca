@@ -96,6 +96,7 @@ python3 orca/pstack.py build
 | 席位格式 | 说明 |
 | --- | --- |
 | `{"agent": "<id>", "model": "<model-id>", "effort": "<base>"}` | 显式指定 agent、模型及可选基础强度（`low` / `medium` / `high` / `xhigh`），受预算缩放 |
+| `{"agent": "codex", "model": "gpt-6.3-astra", "effort": "persistent"}` | 长任务模式仅限 `codex` 席位，且 `catalog --agent codex` 必须为该模型列出 `persistent`。预算和派工强度调整均不影响此模式。 |
 | `{"agent": "<id>"}` | 仅指定 agent，使用该 CLI 自身默认配置（适用于无枚举模型列表的 CLI；无法显式控制预算） |
 | `"inherit-parent"` 或 `"auto"` | 继承当前主脑的实际 agent 与模型（不可用作 `arena cross-judge pool` 裁判） |
 | `{"agent": "<id>", "model": "<route>", "vendor": "<vendor>"}` | 为网关路由显式声明 `vendor`，供 Arena 独立跨厂商裁判校验（`gemini-` / `gpt-` / `claude-` / `deepseek-` 前缀自动识别） |

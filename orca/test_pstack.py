@@ -12,11 +12,14 @@ import pstack
 
 
 class ExampleHost:
-    agents = ["example", "second"]
+    agents = ["example", "second", "codex"]
 
     def entries(self, agent):
-        return {name: {"efforts": [{"value": e} for e in pstack.LEVELS]} for name in
-                ["sample", "gemini-test", "claude-opus-5-5"]}
+        models = {name: {"efforts": [{"value": e} for e in pstack.LEVELS]} for name in
+                  ["sample", "gemini-test", "claude-opus-5-5", "gpt-6.3-astra", "gpt-6.2-astra"]}
+        # Advertise the same capability on other agents to exercise the Codex restriction.
+        models["gpt-6.3-astra"]["efforts"].append({"value": "persistent"})
+        return models
 
 
 class AdapterTest(unittest.TestCase):
@@ -36,6 +39,30 @@ class AdapterTest(unittest.TestCase):
         self.assertEqual(self.resolve("arena runners", "small", [seat, seat], seat=2, adjust=1)["effort"], "low")
         self.assertEqual(self.resolve(budget="small", seats=[seat], adjust=-3)["effort"], "low")
         self.assertEqual(self.resolve(budget="medium", seats=[dict(seat, effort="high")])["effort"], "medium")
+
+    def test_persistent_is_explicit_and_model_specific(self):
+        seat = {"agent": "codex", "model": "gpt-6.3-astra", "effort": "persistent"}
+        for budget in pstack.BUDGETS:
+            for adjust in range(-3, 2):
+                with self.subTest(budget=budget, adjust=adjust):
+                    self.assertEqual(self.resolve(budget=budget, seats=[seat], adjust=adjust), seat)
+        panel = [dict(seat, effort="high"), seat]
+        self.assertEqual(self.resolve("arena runners", "small", panel, seat=1)["effort"], "low")
+        self.assertEqual(self.resolve("arena runners", "small", panel, seat=2), seat)
+        with self.assertRaisesRegex(ValueError, "persistent.*not supported.*gpt-6.2-astra"):
+            self.resolve(seats=[dict(seat, model="gpt-6.2-astra")])
+        with self.assertRaisesRegex(ValueError, "persistent.*codex"):
+            self.resolve(seats=[dict(seat, agent="example")])
+
+    def test_inherited_persistent_requires_codex_and_model_support(self):
+        for alias in pstack.ALIASES:
+            with self.subTest(alias=alias):
+                parent = dict(parent_agent="codex", parent_model="gpt-6.3-astra", parent_effort="persistent")
+                self.assertEqual(self.resolve(seats=[alias], **parent)["effort"], "persistent")
+                with self.assertRaisesRegex(ValueError, "persistent.*codex"):
+                    self.resolve(seats=[alias], **dict(parent, parent_agent="second"))
+                with self.assertRaisesRegex(ValueError, "persistent.*not supported"):
+                    self.resolve(seats=[alias], **dict(parent, parent_model="gpt-6.2-astra"))
 
     def test_any_discovered_agent_and_default_resolution(self):
         self.assertEqual(self.resolve(seats=[{"agent": "second"}]), {"agent": "second"})

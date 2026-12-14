@@ -18,6 +18,7 @@ SOURCE = HERE.parent / "pstack"
 TREE = HERE / ".runtime"
 STATE = Path(os.getenv("XDG_CONFIG_HOME") or Path.home() / ".config") / "pstack-orca"
 LEVELS = ["low", "medium", "high", "xhigh"]
+PERSISTENT = "persistent"
 BUDGETS = {"large": 0, "medium": 1, "small": 2}
 PANELS = {"arena runners", "interrogate reviewers", "arena cross-judge pool"}
 ALIASES = ("inherit-parent", "auto")
@@ -141,8 +142,8 @@ def structure(config, defaults):
                 raise ValueError(f"{role} needs an Orca agent or inherit-parent")
             if set(seat) - {"agent", "model", "effort", "vendor"} or any(not isinstance(v, str) or not v.strip() for v in seat.values()):
                 raise ValueError(f"Invalid seat for {role}: {seat}")
-            if "effort" in seat and ("model" not in seat or seat["effort"] not in LEVELS):
-                raise ValueError(f"{role} needs a model and a low/medium/high/xhigh base effort")
+            if "effort" in seat and ("model" not in seat or seat["effort"] not in (*LEVELS, PERSISTENT)):
+                raise ValueError(f"{role} needs a model and a low/medium/high/xhigh base effort or Codex {PERSISTENT} mode")
 
 
 def check_seat(seat, catalog):
@@ -151,12 +152,14 @@ def check_seat(seat, catalog):
     agent = seat["agent"]
     if agent not in catalog.agents:
         raise ValueError(f"Agent {agent!r} is not installed here")
+    if seat.get("effort") == PERSISTENT and agent != "codex":
+        raise ValueError(f"Effort {PERSISTENT!r} requires agent 'codex', got {agent!r}")
     if "model" in seat and seat["model"] not in catalog.entries(agent):
         raise ValueError(f"Model {seat['model']!r} not listed by {agent}")
     if "effort" in seat:
         model = catalog.entries(agent)[seat["model"]]
         if seat["effort"] not in [e["value"] for e in (model.get("efforts") or [])]:
-            raise ValueError(f"Unsupported base effort for {seat['model']}")
+            raise ValueError(f"Effort {seat['effort']!r} is not supported by {seat['model']}")
 
 
 def default_seat(slug, catalog):
@@ -188,6 +191,8 @@ def role_seat(args, config, defaults, catalog):
         if not args.parent_agent or not args.parent_model:
             raise ValueError("Inheritance requires the actual parent agent and model for a fresh Orca worker.")
         seat = {"agent": args.parent_agent, "model": args.parent_model}
+        if args.parent_effort:
+            seat["effort"] = args.parent_effort
     check_seat(seat, catalog)
     result = dict(seat)
     if role == "arena cross-judge pool":
@@ -197,13 +202,7 @@ def role_seat(args, config, defaults, catalog):
                   file=sys.stderr)
         elif not vendor or not args.parent_vendor or vendor.casefold() == args.parent_vendor.casefold():
             raise ValueError("Independent vendor unverified. Try the next eligible judge or report the gap.")
-    if inherited:
-        if args.parent_effort:
-            supported = [e["value"] for e in catalog.entries(seat["agent"])[seat["model"]].get("efforts", [])]
-            if args.parent_effort not in supported:
-                raise ValueError("Orca cannot request the parent's effort for this model")
-            result["effort"] = args.parent_effort
-    elif "model" in seat:
+    if not inherited and "model" in seat and seat.get("effort") != PERSISTENT:
         base = seat.get("effort") or re.search(r"-(low|medium|high|xhigh)(?:-fast)?$", slug).group(1)
         target = LEVELS.index(base) - BUDGETS[config["budget"]]
         target += 0 if role in PANELS else args.adjust

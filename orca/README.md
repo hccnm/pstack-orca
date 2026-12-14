@@ -96,6 +96,7 @@ Each role maps to a list of seats (1 seat for single-role slots; an ordered list
 | Seat Format | Behavior |
 | --- | --- |
 | `{"agent": "<id>", "model": "<model-id>", "effort": "<base>"}` | Explicit agent + model + optional base effort (`low` / `medium` / `high` / `xhigh`), scaled by budget |
+| `{"agent": "codex", "model": "gpt-6.3-astra", "effort": "persistent"}` | Only available with the `codex` agent when `catalog --agent codex` lists `persistent` for that model. Budgets and effort adjustments leave this mode unchanged. |
 | `{"agent": "<id>"}` | Uses the agent CLI's own default model & config (for CLIs without enumerable models; explicit budget scaling does not apply) |
 | `"inherit-parent"` or `"auto"` | Inherits the coordinator's actual agent and model (ineligible for `arena cross-judge pool`) |
 | `{"agent": "<id>", "model": "<route>", "vendor": "<vendor>"}` | Explicit vendor declaration for gateway routes used in `arena cross-judge pool` (known prefixes `gemini-`, `gpt-`, `claude-`, `deepseek-` are detected automatically) |
